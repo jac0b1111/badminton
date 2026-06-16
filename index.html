@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Typing Badminton Duel</title>
+    <style>
+        :root {
+            --p1-color: #ff4757;
+            --p2-color: #2ed573;
+            --court-color: #22af94;
+            --bg-color: #1e272e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .score-board {
+            display: flex;
+            gap: 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: #2f3542;
+            padding: 10px 30px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Game Arena Layout */
+        .arena {
+            position: relative;
+            width: 900px;
+            height: 400px;
+            background-color: var(--court-color);
+            border: 6px solid #fff;
+            border-radius: 8px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+
+        /* Net */
+        .net {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 8px;
+            height: 140px;
+            background-color: rgba(255, 255, 255, 0.7);
+            background-image: linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc),
+                              linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+            border-top: 4px solid #fff;
+        }
+
+        /* Shuttlecock */
+        .shuttlecock {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50% 50% 20% 20%;
+            transform: origin(center center);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            transition: transform 0.05s linear;
+        }
+        /* Feathers visual feather extension */
+        .shuttlecock::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 2px;
+            width: 16px;
+            height: 12px;
+            background: rgba(255,255,255,0.6);
+            clip-path: polygon(20% 100%, 0% 0%, 100% 0%, 80% 100%);
+        }
+
+        /* Players/Rackets */
+        .player {
+            position: absolute;
+            bottom: 20px;
+            width: 20px;
+            height: 80px;
+            border-radius: 10px;
+            transition: bottom 0.1s ease, transform 0.1s ease;
+        }
+
+        #p1 {
+            left: 80px;
+            background-color: var(--p1-color);
+        }
+
+        #p2 {
+            right: 80px;
+            background-color: var(--p2-color);
+        }
+
+        /* Swinging Racket Animations */
+        .swing-left { transform: rotate(45deg) cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+        .swing-right { transform: rotate(-45deg) cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+
+        /* Typing UI Overlay Panels */
+        .typing-dock {
+            display: flex;
+            width: 900px;
+            margin-top: 20px;
+            gap: 40px;
+        }
+
+        .type-card {
+            flex: 1;
+            background: #2f3542;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            border-top: 6px solid #fff;
+        }
+
+        #p1-card { border-color: var(--p1-color); }
+        #p2-card { border-color: var(--p2-color); }
+
+        .role-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #a4b0be;
+            margin-bottom: 5px;
+        }
+
+        .word-to-type {
+            font-size: 2.2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 15px 0;
+            min-height: 40px;
+        }
+
+        .input-progress {
+            font-size: 1.3rem;
+            color: #747d8c;
+            letter-spacing: 2px;
+            min-height: 25px;
+            border-bottom: 2px solid #57606f;
+            width: 60%;
+            margin: 0 auto;
+        }
+
+        .highlight {
+            color: #ffca28;
+            text-shadow: 0 0 5px rgba(255,202,40,0.5);
+        }
+
+        .btn-start {
+            background: #70a1ff;
+            color: #1e272e;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(112, 161, 255, 0.4);
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .btn-start:hover {
+            background: #1e90ff;
+            transform: scale(1.05);
+        }
+
+        .announcement {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.7);
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Typing Badminton</h1>
+    <button class="btn-start" id="start-btn">Start Match</button>
+
+    <div class="score-board">
+        <span style="color: var(--p1-color)">Player 1: <span id="p1-score">0</span></span>
+        <span>vs</span>
+        <span style="color: var(--p2-color)">Player 2: <span id="p2-score">0</span></span>
+    </div>
+
+    <!-- Court Arena -->
+    <div class="arena">
+        <div class="announcement" id="game-alert">Press Start!</div>
+        <div class="net"></div>
+        <div class="player" id="p1"></div>
+        <div class="player" id="p2"></div>
+        <div class="shuttlecock" id="shuttle"></div>
+    </div>
+
+    <!-- Dynamic Input Controls -->
+    <div class="typing-dock">
+        <!-- Player 1 Panel -->
+        <div class="type-card" id="p1-card">
+            <div class="role-title" style="color: var(--p1-color)">PLAYER 1 (Letters A-Z)</div>
+            <div class="word-to-type" id="p1-target">-</div>
+            <div class="input-progress" id="p1-progress"></div>
+        </div>
+
+        <!-- Player 2 Panel -->
+        <div class="type-card" id="p2-card">
+            <div class="role-title" style="color: var(--p2-color)">PLAYER 2 (Numbers 0-9)</div>
+            <div class="word-to-type" id="p2-target">-</div>
+            <div class="input-progress" id="p2-progress"></div>
+        </div>
+    </div>
+
+    <script>
+        const p1Dictionary = ["HIT", "SMASH", "SERVE", "COURT", "DROP", "LOB", "RACKET", "NET", "VOLLEY", "RALLY", "MATCH", "FAST", "POINT"];
+        const p2Dictionary = ["123", "987", "456", "1122", "789", "5050", "4321", "888", "1337", "9595", "707", "101", "246"];
+
+        // Arena Boundaries & Dimensions
+        const arenaW = 900;
+        const arenaH = 400;
+        const netX = arenaW / 2;
+
+        // Game state variables
+        let gameRunning = false;
+        let scores = { p1: 0, p2: 0 };
+        let targetWin = 7;
+
+        // Physics State for Shuttlecock
+        let ball = {
+            x: netX, y: 150,
+            vx: 0, vy: 0,
+            radius: 10,
+            gravity: 0.22,
+            airResistance: 0.992,
+            side: 'p1' // which side it's currently flying toward or occupying
+        };
+
+        const state = {
+            p1: { current: "", target: "", targetEl: document.getElementById('p1-target'), progEl: document.getElementById('p1-progress'), scoreEl: document.getElementById('p1-score'), racket: document.getElementById('p1'), dict: p1Dictionary },
+            p2: { current: "", target: "", targetEl: document.getElementById('p2-target'), progEl: document.getElementById('p2-progress'), scoreEl: document.getElementById('p2-score'), racket: document.getElementById('p2'), dict: p2Dictionary }
+        };
+
+        const shuttleEl = document.getElementById('shuttle');
+        const alertEl = document.getElementById('game-alert');
+        const startBtn = document.getElementById('start-btn');
+
+        function generateWord(pKey) {
+            const list = state[pKey].dict;
+            state[pKey].target = list[Math.floor(Math.random() * list.length)];
+            state[pKey].current = "";
+            renderWord(pKey);
+        }
+
+        function renderWord(pKey) {
+            state[pKey].targetEl.textContent = state[pKey].target;
+            state[pKey].progEl.textContent = state[pKey].current || "Type to hit!";
+        }
+
+        function serveBall(server) {
+            ball.y = 100;
+            ball.vy = -3; 
+            if (server === 'p1') {
+                ball.x = 120;
+                ball.vx = 4; // Fly toward Player 2
+                ball.side = 'p2';
+            } else {
+                ball.x = 780;
+                ball.vx = -4; // Fly toward Player 1
+                ball.side = 'p1';
+            }
+            alertEl.textContent = "";
+            generateWord('p1');
+            generateWord('p2');
+        }
+
+        function triggerSmash(striker) {
+            // Visual swinging feedback
+            const racket = state[striker].racket;
+            const swingClass = striker === 'p1' ? 'swing-left' : 'swing-right';
+            racket.classList.add(swingClass);
+            setTimeout(() => racket.classList.remove(swingClass), 180);
+
+            // Distance calculation logic between player racket and ball positions
+            const pX = striker === 'p1' ? 80 : 820;
+            const distanceX = Math.abs(ball.x - pX);
+
+            // Hit window mechanics (Is the ball reasonably within your court sector?)
+            let withinReach = striker === 'p1' ? (ball.x < netX) : (ball.x > netX);
+
+            if (withinReach && ball.y < (arenaH - 20)) {
+                // Determine strike angles depending on how high up the shuttlecock is caught
+                const heightFactor = (arenaH - ball.y) / arenaH; // higher numbers mean higher up in the air
+                
+                if (striker === 'p1') {
+                    ball.vx = 7 + (heightFactor * 4); // Powerful horizontal push
+                    ball.vy = -2 - (heightFactor * 5); // Angle depends on height
+                    ball.side = 'p2';
+                } else {
+                    ball.vx = -7 - (heightFactor * 4);
+                    ball.vy = -2 - (heightFactor * 5);
+                    ball.side = 'p1';
+                }
+                
+                // Regenerate word for next sequence
+                generateWord(striker);
+            }
+        }
+
+        function awardPoint(winner) {
+            scores[winner]++;
+            state.p1.scoreEl.textContent = scores.p1;
+            state.p2.scoreEl.textContent = scores.p2;
+
+            if (scores[winner] >= targetWin) {
+                alertEl.textContent = `${winner.toUpperCase()} WINS THE MATCH!`;
+                gameRunning = false;
+                startBtn.disabled = false;
+                startBtn.textContent = "Rematch";
+            } else {
+                alertEl.textContent = `${winner.toUpperCase()} SCORES!`;
+                gameRunning = false;
+                setTimeout(() => {
+                    if(scores.p1 < targetWin && scores.p2 < targetWin) {
+                        gameRunning = true;
+                        serveBall(winner === 'p1' ? 'p2' : 'p1'); // Loser serves next
+                    }
+                }, 2000);
+            }
+        }
+
+        // Global Keydown Router
+        window.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            const key = e.key;
+
+            // Player 1 Routing Condition (Letters A-Z Only)
+            if (/^[a-zA-Z]$/.test(key)) {
+                const upperKey = key.toUpperCase();
+                const expectedChar = state.p1.target[state.p1.current.length];
+                
+                if (upperKey === expectedChar) {
+                    state.p1.current += upperKey;
+                    renderWord('p1');
+                    if (state.p1.current === state.p1.target) {
+                        triggerSmash('p1');
+                    }
+                } else {
+                    state.p1.current = ""; // Clear string sequence upon typo
+                    renderWord('p1');
+                }
+            }
+
+            // Player 2 Routing Condition (Numbers 0-9 Only)
+            if (/^[0-9]$/.test(key)) {
+                const expectedChar = state.p2.target[state.p2.current.length];
+                
+                if (key === expectedChar) {
+                    state.p2.current += key;
+                    renderWord('p2');
+                    if (state.p2.current === state.p2.target) {
+                        triggerSmash('p2');
+                    }
+                } else {
+                    state.p2.current = ""; // Clear string sequence upon typo
+                    renderWord('p2');
+                }
+            }
+        });
+
+        // Main Physics Engine Loop running at ~60fps
+        function updatePhysics() {
+            if (gameRunning) {
+                // Apply forces
+                ball.vy += ball.gravity;
+                ball.vx *= ball.airResistance;
+                ball.vy *= ball.airResistance;
+
+                // Move Shuttle
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                // Handle net physical collisions
+                if (ball.x >= (netX - 4) && ball.x <= (netX + 4) && ball.y >= (arenaH - 140)) {
+                    // Bounce off net and drop straight down
+                    ball.vx = -ball.vx * 0.3;
+                    ball.vy = 1;
+                }
+
+                // Check Out-of-bounds / Floor Contact Scenarios
+                if (ball.y >= (arenaH - 15)) { 
+                    ball.y = arenaH - 15;
+                    // Determine who gets point based on which court side ball hits the floor
+                    if (ball.x < netX) {
+                        awardPoint('p2'); // Lands in P1 court, P2 scores
+                    } else {
+                        awardPoint('p1'); // Lands in P2 court, P1 scores
+                    }
+                }
+
+                // Wall bounds checks (Out of bounds)
+                if (ball.x <= 0) awardPoint('p2');
+                if (ball.x >= arenaW) awardPoint('p1');
+
+                // Render visual positions
+                shuttleEl.style.left = `${ball.x}px`;
+                shuttleEl.style.top = `${ball.y}px`;
+
+                // Rotate shuttle angle along vector path trajectory
+                let angle = Math.atan2(ball.vy, ball.vx) * (180 / Math.PI);
+                shuttleEl.style.transform = `rotate(${angle + 90}deg)`;
+
+                // Track and match active player positions to ball's y height if ball is nearby
+                if (ball.x < netX) {
+                    // Smoothly track racket heights to meet the ball visually
+                    let targetY = Math.max(20, Math.min(arenaH - 100, arenaH - ball.y - 40));
+                    state.p1.racket.style.bottom = `${targetY}px`;
+                } else {
+                    let targetY = Math.max(20, Math.min(arenaH - 100, arenaH - ball.y - 40));
+                    state.p2.racket.style.bottom = `${targetY}px`;
+                }
+            }
+            requestAnimationFrame(updatePhysics);
+        }
+
+        startBtn.addEventListener('click', () => {
+            scores.p1 = 0;
+            scores.p2 = 0;
+            state.p1.scoreEl.textContent = "0";
+            state.p2.scoreEl.textContent = "0";
+            startBtn.disabled = true;
+            gameRunning = true;
+            serveBall('p1');
+        });
+
+        // Initialize frame loop sequence
+        requestAnimationFrame(updatePhysics);
+    </script>
+</body>
+</html>
